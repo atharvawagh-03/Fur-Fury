@@ -20,12 +20,13 @@ export class AnukiMaterials {
   private static capeTexture: THREE.CanvasTexture | null = null;
   private static leatherTexture: THREE.CanvasTexture | null = null;
 
-  // Photorealistic reference textures
+  // High-resolution character textures
   private static headPhotoTexture: THREE.Texture | null = null;
+  private static headBumpTexture: THREE.Texture | null = null;
   private static headBackPhotoTexture: THREE.Texture | null = null;
-  private static cuirassPhotoTexture: THREE.Texture | null = null;
-  private static chainmailPhotoTexture: THREE.Texture | null = null;
-  private static greavesPhotoTexture: THREE.Texture | null = null;
+  private static armorEngravedTexture: THREE.Texture | null = null;
+  private static armorBumpTexture: THREE.Texture | null = null;
+  private static chainmailBumpTexture: THREE.CanvasTexture | null = null;
   private static furPhotoTexture: THREE.Texture | null = null;
   private static capePhotoTexture: THREE.Texture | null = null;
 
@@ -38,78 +39,91 @@ export class AnukiMaterials {
   }
 
   /**
-   * Exact Photorealistic Head Texture extracted directly from reference artwork
+   * Seamless 360-degree Head & Face UV Texture mapped directly onto the sculpted 3D head
    */
   public static getHeadPhotoTexture(): THREE.Texture {
     if (this.headPhotoTexture) return this.headPhotoTexture;
 
     if (this.canLoadDomTexture()) {
       const loader = new THREE.TextureLoader();
-      this.headPhotoTexture = loader.load('/assets/character/textures/anuki_head_clean.png');
+      this.headPhotoTexture = loader.load('/assets/character/textures/anuki_head_uv.png');
       this.headPhotoTexture.colorSpace = THREE.SRGBColorSpace;
+      this.headPhotoTexture.wrapS = THREE.RepeatWrapping;
+      this.headPhotoTexture.wrapT = THREE.ClampToEdgeWrapping;
       return this.headPhotoTexture;
     }
     return this.getFurTexture();
   }
 
   /**
-   * Fluffy fur back of head texture from turnaround back view
+   * Matching Fur Strand Bump Map for tactile 3D fur shading on the sculpted head
    */
-  public static getHeadBackPhotoTexture(): THREE.Texture {
-    if (this.headBackPhotoTexture) return this.headBackPhotoTexture;
+  public static getHeadBumpTexture(): THREE.Texture {
+    if (this.headBumpTexture) return this.headBumpTexture;
 
     if (this.canLoadDomTexture()) {
       const loader = new THREE.TextureLoader();
-      this.headBackPhotoTexture = loader.load('/assets/character/textures/anuki_head_back.png');
-      this.headBackPhotoTexture.colorSpace = THREE.SRGBColorSpace;
-      return this.headBackPhotoTexture;
+      this.headBumpTexture = loader.load('/assets/character/textures/anuki_head_bump.png');
+      this.headBumpTexture.wrapS = THREE.RepeatWrapping;
+      this.headBumpTexture.wrapT = THREE.ClampToEdgeWrapping;
+      return this.headBumpTexture;
     }
     return this.getFurTexture();
   }
 
   /**
-   * Exact Photorealistic Cuirass Texture extracted from reference artwork
+   * Seamless Golden Fur Texture for ears, paws, and tail
+   */
+  public static getHeadBackPhotoTexture(): THREE.Texture {
+    if (this.headBackPhotoTexture) return this.headBackPhotoTexture;
+    return this.getFurPhotoTexture();
+  }
+
+  /**
+   * Baroque Filigree Engraved Silver Plate Texture
    */
   public static getCuirassPhotoTexture(): THREE.Texture {
-    if (this.cuirassPhotoTexture) return this.cuirassPhotoTexture;
+    if (this.armorEngravedTexture) return this.armorEngravedTexture;
 
     if (this.canLoadDomTexture()) {
       const loader = new THREE.TextureLoader();
-      this.cuirassPhotoTexture = loader.load('/assets/character/textures/anuki_cuirass_clean.png');
-      this.cuirassPhotoTexture.colorSpace = THREE.SRGBColorSpace;
-      return this.cuirassPhotoTexture;
+      this.armorEngravedTexture = loader.load('/assets/character/textures/anuki_armor_engraved.png');
+      this.armorEngravedTexture.colorSpace = THREE.SRGBColorSpace;
+      this.armorEngravedTexture.wrapS = THREE.RepeatWrapping;
+      this.armorEngravedTexture.wrapT = THREE.RepeatWrapping;
+      return this.armorEngravedTexture;
     }
     return this.getArmorTexture();
   }
 
   /**
-   * Exact Chainmail & Tassets Photo Texture
+   * Baroque Filigree Bump Map for recessed armor engravings & rivets
    */
-  public static getChainmailPhotoTexture(): THREE.Texture {
-    if (this.chainmailPhotoTexture) return this.chainmailPhotoTexture;
+  public static getArmorBumpTexture(): THREE.Texture {
+    if (this.armorBumpTexture) return this.armorBumpTexture;
 
     if (this.canLoadDomTexture()) {
       const loader = new THREE.TextureLoader();
-      this.chainmailPhotoTexture = loader.load('/assets/character/textures/anuki_skirt_clean.png');
-      this.chainmailPhotoTexture.colorSpace = THREE.SRGBColorSpace;
-      return this.chainmailPhotoTexture;
+      this.armorBumpTexture = loader.load('/assets/character/textures/anuki_armor_bump.png');
+      this.armorBumpTexture.wrapS = THREE.RepeatWrapping;
+      this.armorBumpTexture.wrapT = THREE.RepeatWrapping;
+      return this.armorBumpTexture;
     }
+    return this.getArmorTexture();
+  }
+
+  /**
+   * Interlocking Chainmail Texture
+   */
+  public static getChainmailPhotoTexture(): THREE.Texture {
     return this.getChainmailTexture();
   }
 
   /**
-   * Exact Greaves & Paws Photo Texture
+   * Engraved Greaves Silver Texture
    */
   public static getGreavesPhotoTexture(): THREE.Texture {
-    if (this.greavesPhotoTexture) return this.greavesPhotoTexture;
-
-    if (this.canLoadDomTexture()) {
-      const loader = new THREE.TextureLoader();
-      this.greavesPhotoTexture = loader.load('/assets/character/textures/anuki_greaves_clean.png');
-      this.greavesPhotoTexture.colorSpace = THREE.SRGBColorSpace;
-      return this.greavesPhotoTexture;
-    }
-    return this.getArmorTexture();
+    return this.getCuirassPhotoTexture();
   }
 
   /**
@@ -267,16 +281,24 @@ export class AnukiMaterials {
     canvas.height = 256;
     const ctx = canvas.getContext('2d')!;
 
-    ctx.fillStyle = '#1c2024';
+    ctx.fillStyle = '#181c22';
     ctx.fillRect(0, 0, 256, 256);
 
-    const ringRadius = 7;
+    const ringRadius = 6.5;
     const step = 11;
     for (let y = 0; y < 256; y += step) {
       const offsetX = (Math.floor(y / step) % 2) * (step / 2);
       for (let x = -step; x < 256 + step; x += step) {
         const rx = x + offsetX;
-        ctx.strokeStyle = '#8a949f';
+        // Shadow under-ring
+        ctx.strokeStyle = '#383e47';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(rx, y + 1, ringRadius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Steel highlight ring
+        ctx.strokeStyle = '#c4cdd6';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.arc(rx, y, ringRadius, 0, Math.PI * 2);
@@ -285,10 +307,41 @@ export class AnukiMaterials {
     }
 
     this.chainmailTexture = new THREE.CanvasTexture(canvas);
+    this.chainmailTexture.colorSpace = THREE.SRGBColorSpace;
     this.chainmailTexture.wrapS = THREE.RepeatWrapping;
     this.chainmailTexture.wrapT = THREE.RepeatWrapping;
-    this.chainmailTexture.repeat.set(4, 4);
+    this.chainmailTexture.repeat.set(4, 2);
     return this.chainmailTexture;
+  }
+
+  public static getChainmailBumpTexture(): THREE.CanvasTexture {
+    if (this.chainmailBumpTexture) return this.chainmailBumpTexture;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#202020';
+    ctx.fillRect(0, 0, 256, 256);
+
+    const ringRadius = 6.5;
+    const step = 11;
+    for (let y = 0; y < 256; y += step) {
+      const offsetX = (Math.floor(y / step) % 2) * (step / 2);
+      for (let x = -step; x < 256 + step; x += step) {
+        ctx.strokeStyle = '#e8e8e8';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(x + offsetX, y, ringRadius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    this.chainmailBumpTexture = new THREE.CanvasTexture(canvas);
+    this.chainmailBumpTexture.wrapS = THREE.RepeatWrapping;
+    this.chainmailBumpTexture.wrapT = THREE.RepeatWrapping;
+    this.chainmailBumpTexture.repeat.set(4, 2);
+    return this.chainmailBumpTexture;
   }
 
   public static getCapeTexture(): THREE.CanvasTexture {
@@ -327,94 +380,112 @@ export class AnukiMaterials {
   // --- Material Factory Methods ---
 
   /**
-   * Photorealistic Face Material matching reference image exactly
+   * Seamless 360-degree Sculpted Head & Face Material (zero masks, zero cutouts)
    */
   public static createPhotorealisticFaceMaterial(): THREE.MeshStandardMaterial {
     const tex = this.getHeadPhotoTexture();
+    const bump = this.getHeadBumpTexture();
     return new THREE.MeshStandardMaterial({
       map: tex,
+      bumpMap: bump,
+      bumpScale: 0.008,
       emissiveMap: tex,
       emissive: 0xffffff,
-      emissiveIntensity: 0.16,
-      transparent: true,
-      alphaTest: 0.15,
-      roughness: 0.65,
+      emissiveIntensity: 0.14,
+      roughness: 0.78,
       metalness: 0.0,
-      side: THREE.DoubleSide,
     });
   }
 
   /**
-   * Photorealistic Rear Head Fur Material matching turnaround back view
+   * Glossy Wet Cornea Highlight Dome Material for Luminous Sapphire Eyes
    */
-  public static createHeadBackMaterial(): THREE.MeshStandardMaterial {
-    const tex = this.getHeadBackPhotoTexture();
+  public static createCorneaMaterial(): THREE.MeshStandardMaterial {
     return new THREE.MeshStandardMaterial({
-      map: tex,
-      emissiveMap: tex,
-      emissive: 0xffffff,
-      emissiveIntensity: 0.12,
-      transparent: true,
-      alphaTest: 0.15,
       color: 0xffffff,
-      roughness: 0.88,
-      metalness: 0.0,
-      side: THREE.DoubleSide,
+      roughness: 0.04,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.16,
+      depthWrite: false,
     });
   }
 
   /**
-   * Photorealistic Engraved Silver Cuirass Material
+   * Soft Blush-Peach Inner Kitten Ear Fur Material
+   */
+  public static createInnerEarMaterial(): THREE.MeshStandardMaterial {
+    return new THREE.MeshStandardMaterial({
+      color: 0xf4b6a8,
+      roughness: 0.88,
+      metalness: 0.02,
+    });
+  }
+
+  /**
+   * Coral-Pink Kitten Nose Tip Material
+   */
+  public static createNoseMaterial(): THREE.MeshStandardMaterial {
+    return new THREE.MeshStandardMaterial({
+      color: 0xe68280,
+      roughness: 0.42,
+      metalness: 0.05,
+    });
+  }
+
+  /**
+   * Engraved Silver Plate Cuirass Material with Baroque Filigree & Bump Depth
    */
   public static createCuirassPhotoMaterial(): THREE.MeshStandardMaterial {
     return new THREE.MeshStandardMaterial({
       map: this.getCuirassPhotoTexture(),
-      transparent: true,
-      alphaTest: 0.04,
-      color: 0xffffff,
-      metalness: 0.55,
-      roughness: 0.22,
-      side: THREE.DoubleSide,
+      bumpMap: this.getArmorBumpTexture(),
+      bumpScale: 0.012,
+      color: 0xf4f7fa,
+      metalness: 0.82,
+      roughness: 0.24,
     });
   }
 
   /**
-   * Photorealistic Chainmail & Tassets Material
+   * Interlocking Steel Chainmail Material with Bump Relief
    */
   public static createChainmailPhotoMaterial(): THREE.MeshStandardMaterial {
     return new THREE.MeshStandardMaterial({
-      map: this.getChainmailPhotoTexture(),
-      transparent: true,
-      alphaTest: 0.04,
-      color: 0xffffff,
-      metalness: 0.50,
-      roughness: 0.32,
+      map: this.getChainmailTexture(),
+      bumpMap: this.getChainmailBumpTexture(),
+      bumpScale: 0.014,
+      color: 0xd0d8e0,
+      metalness: 0.78,
+      roughness: 0.34,
       side: THREE.DoubleSide,
     });
   }
 
   /**
-   * Photorealistic Greaves & Paws Material
+   * Engraved Silver Greaves & Tassets Material
    */
   public static createGreavesPhotoMaterial(): THREE.MeshStandardMaterial {
     return new THREE.MeshStandardMaterial({
-      map: this.getGreavesPhotoTexture(),
-      transparent: true,
-      alphaTest: 0.04,
-      color: 0xffffff,
-      metalness: 0.55,
-      roughness: 0.25,
-      side: THREE.DoubleSide,
+      map: this.getCuirassPhotoTexture(),
+      bumpMap: this.getArmorBumpTexture(),
+      bumpScale: 0.01,
+      color: 0xf0f4f8,
+      metalness: 0.82,
+      roughness: 0.26,
     });
   }
 
   /**
-   * Photorealistic Golden Fur Material
+   * Seamless Golden-Cream Fur Material (for ears, paws, tail)
    */
   public static createFurPhotoMaterial(): THREE.MeshStandardMaterial {
     const tex = this.getFurPhotoTexture();
     return new THREE.MeshStandardMaterial({
       map: tex,
+      emissiveMap: tex,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.12,
       color: 0xffffff,
       roughness: 0.85,
       metalness: 0.05,
@@ -457,9 +528,9 @@ export class AnukiMaterials {
 
   public static createPinkBowMaterial(): THREE.MeshStandardMaterial {
     return new THREE.MeshStandardMaterial({
-      color: 0xf8a5c2, // Pale baby pink matching reference
-      roughness: 0.45,
-      metalness: 0.15,
+      color: 0xf8a5c2, // Pale baby pink satin matching reference
+      roughness: 0.36,
+      metalness: 0.12,
       side: THREE.DoubleSide,
     });
   }

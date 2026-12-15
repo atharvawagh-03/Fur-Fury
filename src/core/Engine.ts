@@ -5,6 +5,7 @@
  */
 
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Time } from './Time';
 import { GameConfig } from '../config/GameConfig';
 import { CameraManager } from '../camera/CameraManager';
@@ -24,6 +25,7 @@ export class Engine {
   private time: Time;
   private profiler: Profiler;
   private qualityManager: QualityManager;
+  private defaultEnvMap: THREE.Texture | null = null;
 
   private isRunning: boolean = false;
   private physicsAccumulator: number = 0;
@@ -68,6 +70,17 @@ export class Engine {
 
     this.qualityManager = QualityManager.getInstance();
     this.qualityManager.setRenderer(this.renderer);
+
+    // Pre-compute studio IBL environment map so metallic silver/gold armor reflects light instead of black
+    try {
+      const pmremGenerator = new THREE.PMREMGenerator(this.renderer);
+      const roomEnv = new RoomEnvironment();
+      this.defaultEnvMap = pmremGenerator.fromScene(roomEnv, 0.04).texture;
+      roomEnv.dispose();
+      pmremGenerator.dispose();
+    } catch {
+      this.defaultEnvMap = null;
+    }
 
     this.setupResizeHandler();
   }
@@ -153,6 +166,10 @@ export class Engine {
     // --- Render active scene ---
     const activeThreeScene = this.sceneManager.getActiveThreeScene();
     if (activeThreeScene) {
+      if (this.defaultEnvMap && !activeThreeScene.environment) {
+        activeThreeScene.environment = this.defaultEnvMap;
+        activeThreeScene.environmentIntensity = 0.85;
+      }
       this.renderer.render(activeThreeScene, this.cameraManager.getCamera());
     }
 

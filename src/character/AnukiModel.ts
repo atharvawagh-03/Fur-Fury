@@ -80,39 +80,26 @@ export class AnukiModel {
   }
 
   public applyCosmetics(armorFinish: string, capeDye: string): void {
-    if (this.cuirassMaterial) {
+    const applyArmorFinish = (mat: THREE.MeshStandardMaterial | undefined, baseRoughness: number) => {
+      if (!mat) return;
       if (armorFinish === 'SILVER_ENGRAVED') {
-        this.cuirassMaterial.color.setHex(0xffffff);
-        this.cuirassMaterial.roughness = 0.22;
-        this.cuirassMaterial.metalness = 0.55;
+        mat.color.setHex(0xf4f7fa);
+        mat.roughness = baseRoughness;
+        mat.metalness = 0.82;
       } else if (armorFinish === 'GOLDEN_SUN') {
-        this.cuirassMaterial.color.setHex(0xffd700);
-        this.cuirassMaterial.roughness = 0.22;
-        this.cuirassMaterial.metalness = 0.60;
+        mat.color.setHex(0xffd700);
+        mat.roughness = 0.22;
+        mat.metalness = 0.85;
       } else if (armorFinish === 'OBSIDIAN_NIGHT') {
-        this.cuirassMaterial.color.setHex(0x40404a);
-        this.cuirassMaterial.roughness = 0.28;
-        this.cuirassMaterial.metalness = 0.60;
+        mat.color.setHex(0x454854);
+        mat.roughness = 0.28;
+        mat.metalness = 0.78;
       }
-      this.cuirassMaterial.needsUpdate = true;
-    }
+      mat.needsUpdate = true;
+    };
 
-    if (this.greavesMaterial) {
-      if (armorFinish === 'SILVER_ENGRAVED') {
-        this.greavesMaterial.color.setHex(0xffffff);
-        this.greavesMaterial.roughness = 0.25;
-        this.greavesMaterial.metalness = 0.55;
-      } else if (armorFinish === 'GOLDEN_SUN') {
-        this.greavesMaterial.color.setHex(0xffd700);
-        this.greavesMaterial.roughness = 0.22;
-        this.greavesMaterial.metalness = 0.60;
-      } else if (armorFinish === 'OBSIDIAN_NIGHT') {
-        this.greavesMaterial.color.setHex(0x40404a);
-        this.greavesMaterial.roughness = 0.28;
-        this.greavesMaterial.metalness = 0.60;
-      }
-      this.greavesMaterial.needsUpdate = true;
-    }
+    applyArmorFinish(this.cuirassMaterial, 0.24);
+    applyArmorFinish(this.greavesMaterial, 0.26);
 
     if (this.capeMaterial) {
       if (capeDye === 'IVORY_PEARL') {
@@ -145,6 +132,10 @@ export class AnukiModel {
   private buildCharacter(): void {
     // 1. Materials
     const faceMat = AnukiMaterials.createPhotorealisticFaceMaterial();
+    const corneaMat = AnukiMaterials.createCorneaMaterial();
+    const innerEarMat = AnukiMaterials.createInnerEarMaterial();
+    const noseMat = AnukiMaterials.createNoseMaterial();
+    const pinkBowMat = AnukiMaterials.createPinkBowMaterial();
     const furMat = AnukiMaterials.createFurPhotoMaterial();
     const cuirassMat = AnukiMaterials.createCuirassPhotoMaterial();
     const chainmailMat = AnukiMaterials.createChainmailPhotoMaterial();
@@ -155,19 +146,17 @@ export class AnukiModel {
     const leatherMat = AnukiMaterials.createLeatherMaterial();
     const steelMat = AnukiMaterials.createSteelBladeMaterial();
     const gemMat = AnukiMaterials.createRubyGemMaterial();
-    const eyeMat = AnukiMaterials.createEyeMaterial();
 
     const cowlMat = new THREE.MeshStandardMaterial({
-      color: 0xfdfbf7,
-      roughness: 0.85,
+      color: 0xede6d8, // Soft warm ivory wool matching reference collar
+      roughness: 0.88,
       metalness: 0.02,
     });
 
-    const chainmailBaseMat = new THREE.MeshStandardMaterial({
-      map: AnukiMaterials.getChainmailTexture(),
-      color: 0xc4cdd5,
-      metalness: 0.70,
-      roughness: 0.35,
+    const pawWhiteMat = new THREE.MeshStandardMaterial({
+      color: 0xf4e8d6, // Soft fluffy cream-white kitten paws
+      roughness: 0.88,
+      metalness: 0.02,
     });
 
     this.cuirassMaterial = cuirassMat;
@@ -191,40 +180,57 @@ export class AnukiModel {
     pelvisMesh.castShadow = true;
     hips.add(pelvisMesh);
 
-    // Flared Chainmail Hauberk Skirt
-    const skirtGeo = new THREE.CylinderGeometry(0.20, 0.27, 0.22, 32, 2, true);
-    const skirtMesh = new THREE.Mesh(skirtGeo, chainmailBaseMat);
-    skirtMesh.position.y = -0.06;
+    // Flared 360-degree Interlocking Steel Chainmail Hauberk Skirt
+    const skirtGeo = new THREE.CylinderGeometry(0.188, 0.275, 0.23, 36, 4, true);
+    const skirtMesh = new THREE.Mesh(skirtGeo, chainmailMat);
+    skirtMesh.position.y = -0.065;
     skirtMesh.castShadow = true;
     hips.add(skirtMesh);
 
-    // Front Hanging Steel Tassets over Chainmail
-    const frontSkirtGeo = new THREE.PlaneGeometry(0.40, 0.22, 16, 16);
-    const skirtPos = frontSkirtGeo.attributes.position;
-    for (let i = 0; i < skirtPos.count; i++) {
-      const x = skirtPos.getX(i);
-      // Gentle curve following skirt radius
-      skirtPos.setZ(i, -Math.pow(x / 0.20, 2) * 0.035);
-    }
-    frontSkirtGeo.computeVertexNormals();
+    // Three Sculpted Engraved Silver & Gold-Trimmed Armor Tassets hanging from belt
+    const centerTasset = this.createTassetPlate(0.115, 0.145, greavesMat, goldMat);
+    centerTasset.position.set(0, -0.045, 0.215);
+    centerTasset.rotation.x = -0.22;
+    hips.add(centerTasset);
 
-    const frontSkirtMesh = new THREE.Mesh(frontSkirtGeo, chainmailMat);
-    frontSkirtMesh.position.set(0, -0.06, 0.19);
-    frontSkirtMesh.castShadow = true;
-    hips.add(frontSkirtMesh);
+    const leftTasset = this.createTassetPlate(0.14, 0.175, greavesMat, goldMat);
+    leftTasset.position.set(0.145, -0.045, 0.145);
+    leftTasset.rotation.set(-0.20, 0.62, 0.08);
+    hips.add(leftTasset);
 
-    // Leather belt with gold buckle at waist
-    const beltGeo = new THREE.CylinderGeometry(0.202, 0.206, 0.045, 24);
+    const rightTasset = this.createTassetPlate(0.14, 0.175, greavesMat, goldMat);
+    rightTasset.position.set(-0.145, -0.045, 0.145);
+    rightTasset.rotation.set(-0.20, -0.62, -0.08);
+    hips.add(rightTasset);
+
+    // Double-wrapped Stitched Leather Waist Belt & Detailed Brass Buckle
+    const beltGeo = new THREE.CylinderGeometry(0.198, 0.206, 0.042, 32);
     const beltMesh = new THREE.Mesh(beltGeo, leatherMat);
-    beltMesh.position.y = 0.04;
+    beltMesh.position.y = 0.042;
     hips.add(beltMesh);
 
-    const buckleGeo = new THREE.BoxGeometry(0.055, 0.042, 0.02);
-    const buckleMesh = new THREE.Mesh(buckleGeo, goldMat);
-    buckleMesh.position.set(0, 0.04, 0.205);
-    hips.add(buckleMesh);
+    const swordBeltGeo = new THREE.TorusGeometry(0.206, 0.015, 10, 32);
+    const swordBelt = new THREE.Mesh(swordBeltGeo, leatherMat);
+    swordBelt.rotation.set(Math.PI * 0.5 + 0.18, 0.12, 0);
+    swordBelt.position.set(0, 0.025, 0);
+    hips.add(swordBelt);
 
-    // 3. Spine & Chest
+    // Ornate Rectangular Gold Buckle Frame & Prong
+    const buckleGroup = new THREE.Group();
+    buckleGroup.position.set(0, 0.042, 0.208);
+    const buckleTop = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.008, 0.014), goldMat);
+    buckleTop.position.y = 0.018;
+    const buckleBot = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.008, 0.014), goldMat);
+    buckleBot.position.y = -0.018;
+    const buckleL = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.044, 0.014), goldMat);
+    buckleL.position.x = 0.024;
+    const buckleR = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.044, 0.014), goldMat);
+    buckleR.position.x = -0.024;
+    const bucklePin = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.006, 0.016), goldMat);
+    buckleGroup.add(buckleTop, buckleBot, buckleL, buckleR, bucklePin);
+    hips.add(buckleGroup);
+
+    // 3. Spine & Contoured Engraved Silver Cuirass
     const spine = new THREE.Group();
     spine.name = 'Rig_Spine';
     spine.position.y = 0.08;
@@ -235,176 +241,102 @@ export class AnukiModel {
     chest.position.y = 0.12;
     spine.add(chest);
 
-    // Gleaming Silver Cuirass backing body
-    const cuirassBackGeo = new THREE.CylinderGeometry(0.21, 0.185, 0.26, 32, 4);
-    cuirassBackGeo.scale(1.0, 1.0, 0.88);
-    const cuirassBackMesh = new THREE.Mesh(cuirassBackGeo, silverPlateMat);
-    cuirassBackMesh.position.y = 0.04;
-    cuirassBackMesh.castShadow = true;
-    cuirassBackMesh.receiveShadow = true;
-    chest.add(cuirassBackMesh);
-
-    // Front Engraved Silver Breastplate Shell with Floral Filigree and Leather Straps
-    const frontPlateGeo = new THREE.PlaneGeometry(0.39, 0.26, 20, 20);
-    const frontPos = frontPlateGeo.attributes.position;
-    for (let i = 0; i < frontPos.count; i++) {
-      const x = frontPos.getX(i);
-      const curveZ = -Math.pow(x / 0.195, 2) * 0.038;
-      frontPos.setZ(i, curveZ);
+    // Sculpted Contoured Silver Breastplate with central knightly keel & filigree engraving
+    const cuirassGeo = new THREE.CylinderGeometry(0.206, 0.182, 0.255, 36, 12);
+    const cPos = cuirassGeo.attributes.position;
+    for (let i = 0; i < cPos.count; i++) {
+      const vx = cPos.getX(i);
+      const vy = cPos.getY(i);
+      const vz = cPos.getZ(i);
+      // Taper waist and push gentle contoured chest dome + central keel ridge forward
+      const normY = (vy + 0.1275) / 0.255; // 0 bottom .. 1 top
+      const chestBell = Math.sin(normY * Math.PI) * 0.022;
+      const keel = vz > 0 ? Math.max(0, 1 - Math.abs(vx) / 0.14) * 0.024 * Math.sin(normY * Math.PI * 0.9) : 0;
+      cPos.setZ(i, vz * 0.88 + (vz > 0 ? chestBell + keel : 0));
+      cPos.setX(i, vx * (0.94 + normY * 0.08));
     }
-    frontPlateGeo.computeVertexNormals();
+    cuirassGeo.computeVertexNormals();
 
-    const frontPlate = new THREE.Mesh(frontPlateGeo, cuirassMat);
-    frontPlate.position.set(0, 0.04, 0.175);
-    frontPlate.castShadow = true;
-    chest.add(frontPlate);
+    const cuirassMesh = new THREE.Mesh(cuirassGeo, cuirassMat);
+    cuirassMesh.position.y = 0.04;
+    cuirassMesh.castShadow = true;
+    cuirassMesh.receiveShadow = true;
+    chest.add(cuirassMesh);
 
-    // Rolled gold trim ring along cuirass lower border
-    const waistTrimGeo = new THREE.TorusGeometry(0.198, 0.008, 10, 32);
+    // Raised gold rolled trim rings along cuirass neck & lower border
+    const neckTrimGeo = new THREE.TorusGeometry(0.165, 0.008, 10, 32);
+    const neckTrim = new THREE.Mesh(neckTrimGeo, goldMat);
+    neckTrim.rotation.x = Math.PI * 0.5;
+    neckTrim.position.set(0, 0.16, 0.005);
+    chest.add(neckTrim);
+
+    const waistTrimGeo = new THREE.TorusGeometry(0.194, 0.008, 10, 32);
     const waistTrim = new THREE.Mesh(waistTrimGeo, goldMat);
     waistTrim.rotation.x = Math.PI * 0.5;
-    waistTrim.position.y = -0.08;
+    waistTrim.position.y = -0.082;
     chest.add(waistTrim);
 
-    // 4. Neck & Draped Cowl Hood Collar
+    // Cross-chest diagonal leather harness strap with gold buckle stud
+    const harnessGeo = new THREE.TorusGeometry(0.198, 0.013, 8, 32);
+    const harnessMesh = new THREE.Mesh(harnessGeo, leatherMat);
+    harnessMesh.rotation.set(Math.PI * 0.5 + 0.52, 0.2, 0.45);
+    harnessMesh.position.set(0, 0.04, 0.008);
+    chest.add(harnessMesh);
+
+    // 4. Neck & Sleek Folded Ivory Cowl Hood Collar
     const neck = new THREE.Group();
     neck.name = 'Rig_Neck';
     neck.position.y = 0.17;
     chest.add(neck);
 
-    // Sculpted Ivory Cowl Hood Collar draped around the neck
-    const cowlGeo = new THREE.TorusGeometry(0.165, 0.046, 16, 28, Math.PI * 1.8);
+    // Low-profile folded ivory cloth collar hugging shoulders (not an oversized ring)
+    const cowlGeo = new THREE.TorusGeometry(0.158, 0.026, 16, 36);
     const cowlMesh = new THREE.Mesh(cowlGeo, cowlMat);
-    cowlMesh.rotation.set(Math.PI * 0.5, 0, Math.PI * 0.1);
-    cowlMesh.position.set(0, 0.0, 0.04);
+    cowlMesh.scale.set(1.06, 1.0, 0.65);
+    cowlMesh.rotation.set(Math.PI * 0.5, 0, 0);
+    cowlMesh.position.set(0, -0.008, 0.012);
     cowlMesh.castShadow = true;
     neck.add(cowlMesh);
 
-    // Two ornate gold circular medallion clasps on the collar
-    const claspGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.014, 16);
-    const leftClasp = new THREE.Mesh(claspGeo, goldMat);
-    leftClasp.rotation.x = Math.PI / 2;
-    leftClasp.position.set(0.11, 0.015, 0.155);
-    neck.add(leftClasp);
+    // Two ornate gold circular medallion clasps with raised inner boss at collarbones
+    for (const side of [1, -1]) {
+      const claspGroup = new THREE.Group();
+      claspGroup.position.set(side * 0.112, 0.005, 0.162);
+      claspGroup.rotation.y = side * 0.35;
+      const claspRim = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.005, 10, 20), goldMat);
+      const claspDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.008, 18), goldMat);
+      claspDisc.rotation.x = Math.PI / 2;
+      const claspGem = new THREE.Mesh(new THREE.SphereGeometry(0.008, 12, 12), silverPlateMat);
+      claspGem.position.z = 0.005;
+      claspGroup.add(claspRim, claspDisc, claspGem);
+      neck.add(claspGroup);
+    }
 
-    const rightClasp = new THREE.Mesh(claspGeo, goldMat);
-    rightClasp.rotation.x = Math.PI / 2;
-    rightClasp.position.set(-0.11, 0.015, 0.155);
-    neck.add(rightClasp);
-
-    // 5. Head & Photorealistic Kitten Face
+    // 5. Seamless Sculpted 3D Kitten Head, 3D Ears, 3D Bow & Glossy Corneas
     const head = new THREE.Group();
     head.name = 'Rig_Head';
-    head.position.y = 0.165;
+    head.position.y = 0.155;
     neck.add(head);
 
-    // Plush round kitten cranium (kept strictly behind faceShell & headBackMesh so it never clips through)
-    const headGeo = new THREE.SphereGeometry(0.22, 32, 26);
-    headGeo.scale(1.12, 0.94, 0.86);
-    const headMesh = new THREE.Mesh(headGeo, furMat);
-    headMesh.position.set(0, 0.015, 0.0);
-    headMesh.castShadow = true;
-    headMesh.receiveShadow = true;
-    head.add(headMesh);
+    const { headMesh, leftEye, rightEye, leftEar, rightEar, bow } = this.buildSculptedHead(
+      head,
+      faceMat,
+      corneaMat,
+      furMat,
+      innerEarMat,
+      noseMat,
+      pinkBowMat,
+      pawWhiteMat
+    );
+    const faceShell = headMesh;
 
-    // Photorealistic Kitten Face Shell matching the authoritative concept art (1:1 aspect ratio, zero distortion)
-    // Positioned cleanly in front of headMesh (z = 0.214 > 0.1892) so the face is always crisp and unobstructed
-    const faceSize = 0.48;
-    const faceGeo = new THREE.PlaneGeometry(faceSize, faceSize, 24, 24);
-    const fpos = faceGeo.attributes.position;
-    for (let i = 0; i < fpos.count; i++) {
-      const x = fpos.getX(i);
-      const y = fpos.getY(i);
-      const nx = x / (faceSize * 0.5);
-      const ny = y / (faceSize * 0.5);
-      // Gentle natural spherical curvature conforming around the cranium while staying strictly outside headMesh
-      const curveX = -nx * nx * 0.068;
-      const curveY = -ny * ny * 0.032;
-      fpos.setZ(i, curveX + curveY);
-    }
-    faceGeo.computeVertexNormals();
-
-    const faceShell = new THREE.Mesh(faceGeo, faceMat);
-    faceShell.position.set(0, 0.02, 0.214);
-    faceShell.castShadow = true;
-    head.add(faceShell);
-
-    // Fluffy fur rear head shell from turnaround back view (clean alpha-matted silhouette, strictly behind headMesh)
-    const headBackMat = AnukiMaterials.createHeadBackMaterial();
-    const headBackSize = 0.46;
-    const headBackGeo = new THREE.PlaneGeometry(headBackSize, headBackSize, 16, 16);
-    const hbPos = headBackGeo.attributes.position;
-    for (let i = 0; i < hbPos.count; i++) {
-      const x = hbPos.getX(i);
-      const y = hbPos.getY(i);
-      const nx = x / (headBackSize * 0.5);
-      const ny = y / (headBackSize * 0.5);
-      hbPos.setZ(i, -nx * nx * 0.058 - ny * ny * 0.028);
-    }
-    headBackGeo.computeVertexNormals();
-    const headBackMesh = new THREE.Mesh(headBackGeo, headBackMat);
-    headBackMesh.rotation.y = Math.PI;
-    headBackMesh.position.set(0, 0.02, -0.208);
-    headBackMesh.castShadow = true;
-    head.add(headBackMesh);
-
-    // Subtle 3D Ear backing volume tucked between front & back shells for profile depth
-    const earBackGeo = new THREE.ConeGeometry(0.055, 0.11, 16);
-    earBackGeo.scale(1.0, 0.85, 0.35);
-
-    const leftEar = new THREE.Group();
-    leftEar.name = 'Rig_LeftEar';
-    leftEar.position.set(0.13, 0.13, -0.01);
-    leftEar.rotation.set(-0.06, 0.15, -0.22);
-    const leftEarMesh = new THREE.Mesh(earBackGeo, furMat);
-    leftEarMesh.position.y = 0.05;
-    leftEarMesh.castShadow = true;
-    leftEar.add(leftEarMesh);
-    head.add(leftEar);
-
-    const rightEar = new THREE.Group();
-    rightEar.name = 'Rig_RightEar';
-    rightEar.position.set(-0.13, 0.13, -0.01);
-    rightEar.rotation.set(-0.06, -0.15, 0.22);
-    const rightEarMesh = new THREE.Mesh(earBackGeo, furMat);
-    rightEarMesh.position.y = 0.05;
-    rightEarMesh.castShadow = true;
-    rightEar.add(rightEarMesh);
-    head.add(rightEar);
-
-    // Node hooks to satisfy AnukiRig interface
-    const bow = new THREE.Group();
-    bow.name = 'Rig_EarBow';
-    bow.position.set(0.12, 0.19, 0.16);
-    head.add(bow);
-
-    const eyeGeo = new THREE.SphereGeometry(0.03, 12, 12);
-    const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
-    leftEye.visible = false;
-    head.add(leftEye);
-
-    const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
-    rightEye.visible = false;
-    head.add(rightEye);
-
-    // 6. Arms, Pauldrons & Kitten Paws
+    // 6. Arms, 3-Tiered Silver & Gold Pauldrons, Gauntlets & Fluffy Kitten Paws
     const leftShoulder = new THREE.Group();
     leftShoulder.name = 'Rig_LeftShoulder';
-    leftShoulder.position.set(0.20, 0.06, 0.0);
+    leftShoulder.position.set(0.205, 0.06, 0.0);
     chest.add(leftShoulder);
 
-    // 3-tiered rounded silver shoulder pauldron with gold rolled rim
-    const pauldronGeo = new THREE.SphereGeometry(0.092, 24, 20, 0, Math.PI * 2, 0, Math.PI * 0.58);
-    const leftPauldron = new THREE.Mesh(pauldronGeo, silverPlateMat);
-    leftPauldron.rotation.z = -0.32;
-    leftPauldron.castShadow = true;
-    leftShoulder.add(leftPauldron);
-
-    const pauldronRimGeo = new THREE.TorusGeometry(0.092, 0.008, 10, 24);
-    const leftRim = new THREE.Mesh(pauldronRimGeo, goldMat);
-    leftRim.rotation.x = Math.PI * 0.5;
-    leftRim.position.y = -0.02;
-    leftShoulder.add(leftRim);
+    this.buildArticulatedPauldron(leftShoulder, 1, silverPlateMat, goldMat, chainmailMat);
 
     const leftArm = new THREE.Group();
     leftArm.name = 'Rig_LeftArm';
@@ -412,7 +344,7 @@ export class AnukiModel {
     leftShoulder.add(leftArm);
 
     const armUpperGeo = new THREE.CylinderGeometry(0.052, 0.046, 0.12, 24);
-    const leftArmUpper = new THREE.Mesh(armUpperGeo, silverPlateMat);
+    const leftArmUpper = new THREE.Mesh(armUpperGeo, chainmailMat);
     leftArmUpper.position.y = -0.06;
     leftArmUpper.castShadow = true;
     leftArm.add(leftArmUpper);
@@ -422,42 +354,40 @@ export class AnukiModel {
     leftForearm.position.y = -0.12;
     leftArm.add(leftForearm);
 
-    const gauntletGeo = new THREE.CylinderGeometry(0.054, 0.044, 0.12, 24);
-    const leftGauntlet = new THREE.Mesh(gauntletGeo, silverPlateMat);
+    const gauntletGeo = new THREE.CylinderGeometry(0.055, 0.044, 0.125, 24);
+    const leftGauntlet = new THREE.Mesh(gauntletGeo, greavesMat);
     leftGauntlet.position.y = -0.06;
     leftGauntlet.castShadow = true;
     leftForearm.add(leftGauntlet);
+
+    const wristTrimGeo = new THREE.TorusGeometry(0.046, 0.005, 8, 20);
+    const leftWristTrim = new THREE.Mesh(wristTrimGeo, goldMat);
+    leftWristTrim.rotation.x = Math.PI / 2;
+    leftWristTrim.position.y = -0.118;
+    leftForearm.add(leftWristTrim);
 
     const leftPaw = new THREE.Group();
     leftPaw.name = 'Rig_LeftPaw';
     leftPaw.position.y = -0.12;
     leftForearm.add(leftPaw);
 
-    const leftPawMesh = this.createKittenPawMesh(furMat);
+    const leftPawMesh = this.createKittenPawMesh(pawWhiteMat);
     leftPaw.add(leftPawMesh);
 
     // Right Arm (Sword Arm)
     const rightShoulder = new THREE.Group();
     rightShoulder.name = 'Rig_RightShoulder';
-    rightShoulder.position.set(-0.20, 0.06, 0.0);
+    rightShoulder.position.set(-0.205, 0.06, 0.0);
     chest.add(rightShoulder);
 
-    const rightPauldron = new THREE.Mesh(pauldronGeo, silverPlateMat);
-    rightPauldron.rotation.z = 0.32;
-    rightPauldron.castShadow = true;
-    rightShoulder.add(rightPauldron);
-
-    const rightRim = new THREE.Mesh(pauldronRimGeo, goldMat);
-    rightRim.rotation.x = Math.PI * 0.5;
-    rightRim.position.y = -0.02;
-    rightShoulder.add(rightRim);
+    this.buildArticulatedPauldron(rightShoulder, -1, silverPlateMat, goldMat, chainmailMat);
 
     const rightArm = new THREE.Group();
     rightArm.name = 'Rig_RightArm';
     rightArm.position.y = -0.04;
     rightShoulder.add(rightArm);
 
-    const rightArmUpper = new THREE.Mesh(armUpperGeo, silverPlateMat);
+    const rightArmUpper = new THREE.Mesh(armUpperGeo, chainmailMat);
     rightArmUpper.position.y = -0.06;
     rightArmUpper.castShadow = true;
     rightArm.add(rightArmUpper);
@@ -467,17 +397,22 @@ export class AnukiModel {
     rightForearm.position.y = -0.12;
     rightArm.add(rightForearm);
 
-    const rightGauntlet = new THREE.Mesh(gauntletGeo, silverPlateMat);
+    const rightGauntlet = new THREE.Mesh(gauntletGeo, greavesMat);
     rightGauntlet.position.y = -0.06;
     rightGauntlet.castShadow = true;
     rightForearm.add(rightGauntlet);
+
+    const rightWristTrim = new THREE.Mesh(wristTrimGeo, goldMat);
+    rightWristTrim.rotation.x = Math.PI / 2;
+    rightWristTrim.position.y = -0.118;
+    rightForearm.add(rightWristTrim);
 
     const rightPaw = new THREE.Group();
     rightPaw.name = 'Rig_RightPaw';
     rightPaw.position.y = -0.12;
     rightForearm.add(rightPaw);
 
-    const rightPawMesh = this.createKittenPawMesh(furMat);
+    const rightPawMesh = this.createKittenPawMesh(pawWhiteMat);
     rightPaw.add(rightPawMesh);
 
     const weaponHand = new THREE.Group();
@@ -494,103 +429,18 @@ export class AnukiModel {
     scabbardMesh.rotation.set(0.3, 0.2, -0.3);
     hips.add(scabbardMesh);
 
-    // 8. Hind Legs & Engraved Greaves
-    const leftThigh = new THREE.Group();
-    leftThigh.name = 'Rig_LeftThigh';
-    leftThigh.position.set(0.12, -0.08, 0.0);
-    hips.add(leftThigh);
+    // 8. Hind Legs, Winged Poleyns, Engraved Silver Greaves, Sabatons & Fluffy Paws
+    const {
+      thigh: leftThigh,
+      calf: leftCalf,
+      foot: leftFoot,
+    } = this.buildArticulatedLeg(hips, 'Left', 0.12, greavesMat, goldMat, chainmailMat, pawWhiteMat);
 
-    const thighGeo = new THREE.CylinderGeometry(0.068, 0.056, 0.16, 24);
-    const leftThighMesh = new THREE.Mesh(thighGeo, silverPlateMat);
-    leftThighMesh.position.y = -0.08;
-    leftThighMesh.castShadow = true;
-    leftThigh.add(leftThighMesh);
-
-    const leftCalf = new THREE.Group();
-    leftCalf.name = 'Rig_LeftCalf';
-    leftCalf.position.y = -0.16;
-    leftThigh.add(leftCalf);
-
-    const poleynGeo = new THREE.SphereGeometry(0.052, 16, 16, 0, Math.PI * 2, 0, Math.PI * 0.55);
-    const leftPoleyn = new THREE.Mesh(poleynGeo, silverPlateMat);
-    leftPoleyn.rotation.x = Math.PI * 0.5;
-    leftPoleyn.position.set(0, 0.02, 0.045);
-    leftCalf.add(leftPoleyn);
-
-    const greaveGeo = new THREE.CylinderGeometry(0.058, 0.048, 0.15, 24);
-    const leftGreave = new THREE.Mesh(greaveGeo, silverPlateMat);
-    leftGreave.position.y = -0.07;
-    leftGreave.castShadow = true;
-    leftCalf.add(leftGreave);
-
-    const leftFoot = new THREE.Group();
-    leftFoot.name = 'Rig_LeftFoot';
-    leftFoot.position.y = -0.14;
-    leftCalf.add(leftFoot);
-
-    const leftFootMesh = this.createHindKittenPaw(furMat);
-    leftFootMesh.position.set(0, -0.018, 0.03);
-    leftFoot.add(leftFootMesh);
-
-    const sabatonGeo = new THREE.CylinderGeometry(0.048, 0.054, 0.085, 20, 1, false, 0, Math.PI);
-    const leftSabaton = new THREE.Mesh(sabatonGeo, silverPlateMat);
-    leftSabaton.rotation.x = -Math.PI * 0.5;
-    leftSabaton.position.set(0, 0.005, 0.035);
-    leftFoot.add(leftSabaton);
-
-    // Right Leg
-    const rightThigh = new THREE.Group();
-    rightThigh.name = 'Rig_RightThigh';
-    rightThigh.position.set(-0.12, -0.08, 0.0);
-    hips.add(rightThigh);
-
-    const rightThighMesh = new THREE.Mesh(thighGeo, silverPlateMat);
-    rightThighMesh.position.y = -0.08;
-    rightThighMesh.castShadow = true;
-    rightThigh.add(rightThighMesh);
-
-    const rightCalf = new THREE.Group();
-    rightCalf.name = 'Rig_RightCalf';
-    rightCalf.position.y = -0.16;
-    rightThigh.add(rightCalf);
-
-    const rightPoleyn = new THREE.Mesh(poleynGeo, silverPlateMat);
-    rightPoleyn.rotation.x = Math.PI * 0.5;
-    rightPoleyn.position.set(0, 0.02, 0.045);
-    rightCalf.add(rightPoleyn);
-
-    const rightGreave = new THREE.Mesh(greaveGeo, silverPlateMat);
-    rightGreave.position.y = -0.07;
-    rightGreave.castShadow = true;
-    rightCalf.add(rightGreave);
-
-    const rightFoot = new THREE.Group();
-    rightFoot.name = 'Rig_RightFoot';
-    rightFoot.position.y = -0.14;
-    rightCalf.add(rightFoot);
-
-    const rightFootMesh = this.createHindKittenPaw(furMat);
-    rightFootMesh.position.set(0, -0.018, 0.03);
-    rightFoot.add(rightFootMesh);
-
-    const rightSabaton = new THREE.Mesh(sabatonGeo, silverPlateMat);
-    rightSabaton.rotation.x = -Math.PI * 0.5;
-    rightSabaton.position.set(0, 0.005, 0.035);
-    rightFoot.add(rightSabaton);
-
-    // Front Greaves Plate Shell across both legs
-    const greavesPlateGeo = new THREE.PlaneGeometry(0.38, 0.22, 16, 16);
-    const gpPos = greavesPlateGeo.attributes.position;
-    for (let i = 0; i < gpPos.count; i++) {
-      const x = gpPos.getX(i);
-      gpPos.setZ(i, -Math.pow(x / 0.19, 2) * 0.025);
-    }
-    greavesPlateGeo.computeVertexNormals();
-
-    const greavesPlate = new THREE.Mesh(greavesPlateGeo, greavesMat);
-    greavesPlate.position.set(0, -0.25, 0.12);
-    greavesPlate.castShadow = true;
-    hips.add(greavesPlate);
+    const {
+      thigh: rightThigh,
+      calf: rightCalf,
+      foot: rightFoot,
+    } = this.buildArticulatedLeg(hips, 'Right', -0.12, greavesMat, goldMat, chainmailMat, pawWhiteMat);
 
     // 9. Fluffy Kitten Tail
     const tailSegments: THREE.Group[] = [];
@@ -612,9 +462,7 @@ export class AnukiModel {
       const radius = 0.046 - t * 0.005;
       const tailGeo = new THREE.SphereGeometry(radius, 16, 16);
       tailGeo.scale(1.0, 1.0, 1.5);
-      const tailMat = t === numTailSegments - 1
-        ? new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 })
-        : furMat;
+      const tailMat = t === numTailSegments - 1 ? pawWhiteMat : furMat;
       const tailMesh = new THREE.Mesh(tailGeo, tailMat);
       tailMesh.castShadow = true;
       seg.add(tailMesh);
@@ -622,8 +470,8 @@ export class AnukiModel {
       prevTailParent = seg;
     }
 
-    // 10. Flowing Ivory Knight Cape with Royal Gold Crest
-    const { capeMesh, capeBones } = this.buildIvoryCape(chest, capeMat, goldMat);
+    // 10. Flowing Ivory Knight Cape with Royal Gold Crest & Draped Cowl Hood
+    const { capeMesh, capeBones } = this.buildIvoryCape(chest, capeMat, cowlMat, goldMat);
 
     // Complete Rig
     this.rig = {
@@ -660,6 +508,374 @@ export class AnukiModel {
       swordMesh,
       scabbardMesh,
     };
+  }
+
+  /**
+   * Builds Lady Anuki's seamless sculpted 3D head, glossy sapphire corneas, coral nose,
+   * whiskers, plush 3D kitten ears, and sculpted baby-pink silk ear bow.
+   */
+  private buildSculptedHead(
+    head: THREE.Group,
+    faceMat: THREE.Material,
+    corneaMat: THREE.Material,
+    furMat: THREE.Material,
+    innerEarMat: THREE.Material,
+    noseMat: THREE.Material,
+    pinkBowMat: THREE.Material,
+    whiskerMat: THREE.Material
+  ): {
+    headMesh: THREE.Mesh;
+    leftEye: THREE.Mesh;
+    rightEye: THREE.Mesh;
+    leftEar: THREE.Group;
+    rightEar: THREE.Group;
+    bow: THREE.Group;
+  } {
+    // High-resolution sculpted 3D cranium (64x48) with plush cheeks, forward muzzle, and recessed eye sockets
+    const headGeo = new THREE.SphereGeometry(0.24, 64, 48);
+    const pos = headGeo.attributes.position;
+    const smoothstep = (edge0: number, edge1: number, x: number): number => {
+      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    };
+
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const r = Math.hypot(x, y, z) || 1;
+      const nx = x / r;
+      const ny = y / r;
+      const nz = z / r;
+
+      // 1. Plush wide cheek fur swells
+      const cheekWeight =
+        Math.exp(-(Math.pow(Math.abs(nx) - 0.58, 2) / 0.16 + Math.pow(ny + 0.16, 2) / 0.18)) *
+        smoothstep(-0.35, 0.35, nz);
+      // 2. Cute forward muzzle & twin whisker-pad swells
+      const frontWeight = smoothstep(0.25, 0.82, nz);
+      const muzzleWeight =
+        Math.exp(-(Math.pow(nx, 2) / 0.14 + Math.pow(ny + 0.22, 2) / 0.09)) * frontWeight;
+      const whiskerPadWeight =
+        Math.exp(-(Math.pow(Math.abs(nx) - 0.15, 2) / 0.032 + Math.pow(ny + 0.24, 2) / 0.032)) * frontWeight;
+      // 3. Soft recessed orbital eye sockets so eyes nestle smoothly in 3D fur
+      const eyeSocketWeight =
+        Math.exp(-(Math.pow(Math.abs(nx) - 0.34, 2) / 0.032 + Math.pow(ny + 0.01, 2) / 0.032)) *
+        smoothstep(0.35, 0.85, nz);
+
+      const radialOffset =
+        cheekWeight * 0.022 + muzzleWeight * 0.022 + whiskerPadWeight * 0.014 - eyeSocketWeight * 0.012;
+      const newR = r + radialOffset;
+      pos.setXYZ(i, nx * newR, ny * newR, nz * newR);
+    }
+    headGeo.scale(1.12, 0.94, 0.96);
+    headGeo.computeVertexNormals();
+
+    const headMesh = new THREE.Mesh(headGeo, faceMat);
+    headMesh.castShadow = true;
+    headMesh.receiveShadow = true;
+    head.add(headMesh);
+
+    // Glossy 3D Cornea Highlight Domes over both eyes for wet specular catchlights
+    const corneaGeo = new THREE.SphereGeometry(0.044, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.42);
+    const leftEye = new THREE.Mesh(corneaGeo, corneaMat);
+    leftEye.position.set(0.088, -0.002, 0.208);
+    leftEye.rotation.set(Math.PI * 0.48, 0, -0.34);
+    head.add(leftEye);
+
+    const rightEye = new THREE.Mesh(corneaGeo, corneaMat);
+    rightEye.position.set(-0.088, -0.002, 0.208);
+    rightEye.rotation.set(Math.PI * 0.48, 0, 0.34);
+    head.add(rightEye);
+
+    // Subtle 3D Coral-Pink Kitten Nose Tip matching side/3-4 profile
+    const noseGeo = new THREE.SphereGeometry(0.015, 16, 12);
+    noseGeo.scale(1.15, 0.78, 0.68);
+    const noseMesh = new THREE.Mesh(noseGeo, noseMat);
+    noseMesh.position.set(0, -0.046, 0.244);
+    head.add(noseMesh);
+
+    // Delicate 3D Whisker Filaments (3 per cheek) for side/3-4 silhouette polish
+    const whiskerGeo = new THREE.CylinderGeometry(0.0012, 0.0004, 0.095, 6);
+    for (const side of [1, -1]) {
+      const baseAngles = [-0.14, 0.02, 0.18];
+      for (let w = 0; w < 3; w++) {
+        const whisker = new THREE.Mesh(whiskerGeo, whiskerMat);
+        whisker.position.set(side * 0.095, -0.062 - w * 0.010, 0.222);
+        whisker.rotation.set(0.18, side * -0.25, side * (Math.PI * 0.5 + baseAngles[w]));
+        head.add(whisker);
+      }
+    }
+
+    // Real 3D Plush Kitten Ears (sculpted cupped triangular shells with blush-pink inner ear)
+    const leftEar = this.buildKittenEar(1, furMat, innerEarMat, whiskerMat);
+    leftEar.name = 'Rig_LeftEar';
+    leftEar.position.set(0.148, 0.138, 0.01);
+    leftEar.rotation.set(-0.08, 0.14, -0.28);
+    head.add(leftEar);
+
+    const rightEar = this.buildKittenEar(-1, furMat, innerEarMat, whiskerMat);
+    rightEar.name = 'Rig_RightEar';
+    rightEar.position.set(-0.148, 0.138, 0.01);
+    rightEar.rotation.set(-0.08, -0.14, 0.28);
+    head.add(rightEar);
+
+    // Real 3D Sculpted Baby-Pink Silk Ribbon Bow on Anuki's Left Ear (viewer's right)
+    const bow = this.buildPinkSilkBow(pinkBowMat);
+    bow.name = 'Rig_EarBow';
+    bow.position.set(0.148, 0.175, 0.105);
+    bow.rotation.set(-0.18, 0.22, -0.34);
+    head.add(bow);
+
+    return { headMesh, leftEye, rightEye, leftEar, rightEar, bow };
+  }
+
+  private buildKittenEar(
+    side: number,
+    furMat: THREE.Material,
+    innerEarMat: THREE.Material,
+    tuftMat: THREE.Material
+  ): THREE.Group {
+    const ear = new THREE.Group();
+
+    // Sculpted rounded-triangular plush kitten ear outer shell
+    const earGeo = new THREE.SphereGeometry(0.082, 24, 20);
+    const ePos = earGeo.attributes.position;
+    for (let i = 0; i < ePos.count; i++) {
+      let x = ePos.getX(i);
+      let y = ePos.getY(i);
+      let z = ePos.getZ(i);
+      const hNorm = (y + 0.082) / 0.164; // 0 bottom .. 1 tip
+      // Taper smoothly toward rounded-pointed kitten ear tip and slightly cup the front (+Z)
+      const taper = 1.0 - Math.pow(hNorm, 1.35) * 0.72;
+      x *= taper * 1.08;
+      y = (y + 0.082) * 0.92;
+      z = z * 0.42 - Math.max(0, 0.03 - Math.abs(x)) * 0.45 * (z > 0 ? 1 : 0);
+      ePos.setXYZ(i, x, y, z);
+    }
+    earGeo.computeVertexNormals();
+    const outerMesh = new THREE.Mesh(earGeo, furMat);
+    outerMesh.castShadow = true;
+    ear.add(outerMesh);
+
+    // Soft blush-pink inner ear hollow
+    const innerGeo = new THREE.SphereGeometry(0.056, 18, 16);
+    const iPos = innerGeo.attributes.position;
+    for (let i = 0; i < iPos.count; i++) {
+      let x = iPos.getX(i);
+      let y = iPos.getY(i);
+      let z = iPos.getZ(i);
+      const hNorm = (y + 0.056) / 0.112;
+      x *= (1.0 - Math.pow(hNorm, 1.35) * 0.72) * 0.92;
+      y = (y + 0.056) * 0.85 + 0.014;
+      z *= 0.20;
+      iPos.setXYZ(i, x, y, z);
+    }
+    innerGeo.computeVertexNormals();
+    const innerMesh = new THREE.Mesh(innerGeo, innerEarMat);
+    innerMesh.position.set(0, 0, 0.018);
+    ear.add(innerMesh);
+
+    // Fluffy cream inner-ear fur tuft puff
+    const tuftGeo = new THREE.SphereGeometry(0.022, 12, 10);
+    tuftGeo.scale(1.1, 0.75, 0.55);
+    const tuftMesh = new THREE.Mesh(tuftGeo, tuftMat);
+    tuftMesh.position.set(-side * 0.022, 0.036, 0.024);
+    ear.add(tuftMesh);
+
+    return ear;
+  }
+
+  private buildPinkSilkBow(pinkBowMat: THREE.Material): THREE.Group {
+    const bow = new THREE.Group();
+
+    // Two sculpted pinched-and-flared satin loops
+    const loopGeo = new THREE.SphereGeometry(0.036, 20, 16);
+    const lPos = loopGeo.attributes.position;
+    for (let i = 0; i < lPos.count; i++) {
+      let x = lPos.getX(i);
+      let y = lPos.getY(i);
+      let z = lPos.getZ(i);
+      // Pinch near x=0 (knot) and flare outward + gently crease along horizontal midline
+      const distOut = Math.abs(x) / 0.036;
+      const pinch = 0.35 + 0.75 * distOut;
+      y *= pinch * 0.78;
+      z *= 0.42 * (1.0 - 0.25 * Math.exp(-Math.pow(y / 0.01, 2)));
+      x *= 1.15;
+      lPos.setXYZ(i, x, y, z);
+    }
+    loopGeo.computeVertexNormals();
+
+    const leftLoop = new THREE.Mesh(loopGeo, pinkBowMat);
+    leftLoop.position.set(0.034, 0.004, 0);
+    leftLoop.rotation.z = 0.14;
+    leftLoop.castShadow = true;
+    bow.add(leftLoop);
+
+    const rightLoop = new THREE.Mesh(loopGeo, pinkBowMat);
+    rightLoop.position.set(-0.034, 0.004, 0);
+    rightLoop.rotation.z = -0.14;
+    rightLoop.castShadow = true;
+    bow.add(rightLoop);
+
+    // Wrapped center silk knot
+    const knotGeo = new THREE.SphereGeometry(0.015, 16, 14);
+    knotGeo.scale(0.85, 1.05, 0.82);
+    const knot = new THREE.Mesh(knotGeo, pinkBowMat);
+    knot.castShadow = true;
+    bow.add(knot);
+
+    // Two fluttering ribbon tails
+    const tailGeo = new THREE.BoxGeometry(0.018, 0.052, 0.006);
+    const tailL = new THREE.Mesh(tailGeo, pinkBowMat);
+    tailL.position.set(0.022, -0.028, 0.002);
+    tailL.rotation.set(0.08, 0, 0.45);
+    bow.add(tailL);
+
+    const tailR = new THREE.Mesh(tailGeo, pinkBowMat);
+    tailR.position.set(-0.022, -0.028, 0.002);
+    tailR.rotation.set(0.08, 0, -0.45);
+    bow.add(tailR);
+
+    return bow;
+  }
+
+  private buildArticulatedPauldron(
+    shoulder: THREE.Group,
+    side: number,
+    silverMat: THREE.Material,
+    goldMat: THREE.Material,
+    chainmailMat: THREE.Material
+  ): void {
+    // Chainmail shoulder gusset beneath pauldron
+    const gusset = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 14), chainmailMat);
+    gusset.position.set(0, -0.025, 0);
+    shoulder.add(gusset);
+
+    // 3 overlapping articulated silver shoulder lames with gold rolled rims
+    for (let tier = 0; tier < 3; tier++) {
+      const r = 0.092 - tier * 0.008;
+      const lameGeo = new THREE.SphereGeometry(r, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.48);
+      const lame = new THREE.Mesh(lameGeo, silverMat);
+      lame.position.set(side * tier * 0.006, -tier * 0.026, 0);
+      lame.rotation.z = side * (-0.34 - tier * 0.14);
+      lame.castShadow = true;
+      shoulder.add(lame);
+
+      const rimGeo = new THREE.TorusGeometry(r * 0.96, 0.0055, 8, 24);
+      const rim = new THREE.Mesh(rimGeo, goldMat);
+      rim.rotation.set(Math.PI * 0.5, side * (-0.34 - tier * 0.14), 0);
+      rim.position.set(side * tier * 0.006, -tier * 0.026 - 0.012, 0);
+      shoulder.add(rim);
+    }
+  }
+
+  private createTassetPlate(
+    width: number,
+    height: number,
+    armorMat: THREE.Material,
+    goldMat: THREE.Material
+  ): THREE.Group {
+    const tasset = new THREE.Group();
+
+    const shape = new THREE.Shape();
+    shape.moveTo(-width * 0.5, height * 0.45);
+    shape.lineTo(width * 0.5, height * 0.45);
+    shape.lineTo(width * 0.44, -height * 0.25);
+    shape.lineTo(0, -height * 0.52);
+    shape.lineTo(-width * 0.44, -height * 0.25);
+    shape.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.014,
+      bevelEnabled: true,
+      bevelThickness: 0.004,
+      bevelSize: 0.004,
+      bevelSegments: 2,
+    });
+    geo.center();
+
+    const plate = new THREE.Mesh(geo, armorMat);
+    plate.castShadow = true;
+    tasset.add(plate);
+
+    // Gold top trim strip & center rivet
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(width * 0.96, 0.012, 0.024), goldMat);
+    trim.position.y = height * 0.42;
+    tasset.add(trim);
+
+    const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 10), goldMat);
+    rivet.position.set(0, -height * 0.36, 0.012);
+    tasset.add(rivet);
+
+    return tasset;
+  }
+
+  private buildArticulatedLeg(
+    hips: THREE.Group,
+    sideLabel: 'Left' | 'Right',
+    xOffset: number,
+    greavesMat: THREE.Material,
+    goldMat: THREE.Material,
+    chainmailMat: THREE.Material,
+    pawWhiteMat: THREE.Material
+  ): { thigh: THREE.Group; calf: THREE.Group; foot: THREE.Group } {
+    const thigh = new THREE.Group();
+    thigh.name = `Rig_${sideLabel}Thigh`;
+    thigh.position.set(xOffset, -0.08, 0.0);
+    hips.add(thigh);
+
+    const thighGeo = new THREE.CylinderGeometry(0.068, 0.056, 0.16, 24);
+    const thighMesh = new THREE.Mesh(thighGeo, chainmailMat);
+    thighMesh.position.y = -0.08;
+    thighMesh.castShadow = true;
+    thigh.add(thighMesh);
+
+    const calf = new THREE.Group();
+    calf.name = `Rig_${sideLabel}Calf`;
+    calf.position.y = -0.16;
+    thigh.add(calf);
+
+    // Sculpted Winged Knee Poleyn with Gold Boss
+    const poleynGeo = new THREE.SphereGeometry(0.054, 18, 16, 0, Math.PI * 2, 0, Math.PI * 0.58);
+    const poleyn = new THREE.Mesh(poleynGeo, greavesMat);
+    poleyn.rotation.x = Math.PI * 0.5;
+    poleyn.position.set(0, 0.02, 0.044);
+    poleyn.castShadow = true;
+    calf.add(poleyn);
+
+    const poleynRim = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.005, 8, 20), goldMat);
+    poleynRim.position.set(0, 0.02, 0.042);
+    calf.add(poleynRim);
+
+    // Flared Engraved Silver Shin Greave with Gold Collar Trim
+    const greaveGeo = new THREE.CylinderGeometry(0.060, 0.048, 0.15, 24);
+    const greave = new THREE.Mesh(greaveGeo, greavesMat);
+    greave.position.y = -0.07;
+    greave.castShadow = true;
+    calf.add(greave);
+
+    const greaveTrim = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.005, 8, 20), goldMat);
+    greaveTrim.rotation.x = Math.PI / 2;
+    greaveTrim.position.y = -0.01;
+    calf.add(greaveTrim);
+
+    const foot = new THREE.Group();
+    foot.name = `Rig_${sideLabel}Foot`;
+    foot.position.y = -0.14;
+    calf.add(foot);
+
+    const footMesh = this.createHindKittenPaw(pawWhiteMat);
+    footMesh.position.set(0, -0.018, 0.03);
+    foot.add(footMesh);
+
+    const sabatonGeo = new THREE.CylinderGeometry(0.048, 0.054, 0.085, 20, 1, false, 0, Math.PI);
+    const sabaton = new THREE.Mesh(sabatonGeo, greavesMat);
+    sabaton.rotation.x = -Math.PI * 0.5;
+    sabaton.position.set(0, 0.005, 0.035);
+    foot.add(sabaton);
+
+    return { thigh, calf, foot };
   }
 
   private createKittenPawMesh(furMat: THREE.Material): THREE.Group {
@@ -718,30 +934,42 @@ export class AnukiModel {
     sword.name = 'Weapon_Moonfang';
 
     const bladeLength = 0.62;
-    const bladeWidth = 0.055;
-    const bladeThickness = 0.012;
+    const bladeWidth = 0.058;
+    const bladeThickness = 0.016;
 
-    const bladeGeo = new THREE.BoxGeometry(bladeWidth, bladeLength, bladeThickness);
+    // Beveled diamond-cross-section knightly broadsword blade
+    const bladeShape = new THREE.Shape();
+    bladeShape.moveTo(0, bladeThickness * 0.5);
+    bladeShape.lineTo(bladeWidth * 0.5, 0);
+    bladeShape.lineTo(0, -bladeThickness * 0.5);
+    bladeShape.lineTo(-bladeWidth * 0.5, 0);
+    bladeShape.closePath();
+
+    const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, {
+      depth: bladeLength,
+      bevelEnabled: false,
+      steps: 1,
+    });
+    bladeGeo.rotateX(-Math.PI / 2);
     const blade = new THREE.Mesh(bladeGeo, steelMat);
-    blade.position.y = bladeLength / 2 + 0.04;
+    blade.position.y = 0.04;
     blade.castShadow = true;
     sword.add(blade);
 
-    const tipGeo = new THREE.ConeGeometry(bladeWidth / 2, 0.12, 12);
+    const tipGeo = new THREE.ConeGeometry(bladeWidth * 0.5, 0.13, 4);
     tipGeo.scale(1.0, 1.0, bladeThickness / bladeWidth);
     const tip = new THREE.Mesh(tipGeo, steelMat);
-    tip.position.y = bladeLength + 0.04 + 0.06;
-    tip.rotation.y = Math.PI / 4;
+    tip.position.y = bladeLength + 0.04 + 0.065;
     tip.castShadow = true;
     sword.add(tip);
 
-    const fullerGeo = new THREE.BoxGeometry(0.012, bladeLength * 0.75, bladeThickness * 1.2);
+    const fullerGeo = new THREE.BoxGeometry(0.011, bladeLength * 0.72, bladeThickness * 0.95);
     const fullerMat = new THREE.MeshStandardMaterial({ color: 0xb0bec5, metalness: 0.9, roughness: 0.25 });
     const fuller = new THREE.Mesh(fullerGeo, fullerMat);
     fuller.position.y = bladeLength / 2 + 0.02;
     sword.add(fuller);
 
-    const guardGeo = new THREE.BoxGeometry(0.20, 0.03, 0.035);
+    const guardGeo = new THREE.BoxGeometry(0.20, 0.028, 0.034);
     const guard = new THREE.Mesh(guardGeo, goldMat);
     guard.position.y = 0.04;
     guard.castShadow = true;
@@ -806,9 +1034,10 @@ export class AnukiModel {
   private buildIvoryCape(
     chestParent: THREE.Group,
     capeMat: THREE.Material,
+    cowlMat: THREE.Material,
     goldMat: THREE.Material
   ): { capeMesh: THREE.Mesh; capeBones: THREE.Group[] } {
-    const claspGeo = new THREE.CylinderGeometry(0.026, 0.026, 0.015, 16);
+    const claspGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.014, 16);
     const leftClasp = new THREE.Mesh(claspGeo, goldMat);
     leftClasp.rotation.x = Math.PI / 2;
     leftClasp.position.set(0.12, 0.14, -0.06);
@@ -845,7 +1074,7 @@ export class AnukiModel {
     for (let i = 0; i < pos.count; i++) {
       const y = pos.getY(i);
       const normalizedY = (y + height / 2) / height;
-      const widthFactor = (1 - normalizedY) * (widthBottom / widthBottom) + normalizedY * (widthTop / widthBottom);
+      const widthFactor = (1 - normalizedY) + normalizedY * (widthTop / widthBottom);
       pos.setX(i, pos.getX(i) * widthFactor);
 
       const x = pos.getX(i);
@@ -853,11 +1082,12 @@ export class AnukiModel {
     }
     capeGeo.computeVertexNormals();
 
-    // Draped ivory cowl hood resting on shoulders at back of neck (turnaround BACK view)
-    const cowlBackGeo = new THREE.TorusGeometry(0.14, 0.038, 14, 28, Math.PI * 1.3);
-    const cowlBackMesh = new THREE.Mesh(cowlBackGeo, capeMat);
-    cowlBackMesh.rotation.set(Math.PI * 0.45, 0, Math.PI * 0.35);
-    cowlBackMesh.position.set(0, 0.11, -0.10);
+    // Soft draped ivory cowl hood resting naturally at back of neck (turnaround BACK view)
+    const cowlBackGeo = new THREE.TorusGeometry(0.135, 0.030, 14, 28, Math.PI * 1.15);
+    const cowlBackMesh = new THREE.Mesh(cowlBackGeo, cowlMat);
+    cowlBackMesh.scale.set(1.05, 1.0, 0.72);
+    cowlBackMesh.rotation.set(Math.PI * 0.48, 0, Math.PI * 0.42);
+    cowlBackMesh.position.set(0, 0.115, -0.12);
     cowlBackMesh.castShadow = true;
     chestParent.add(cowlBackMesh);
 
@@ -865,7 +1095,7 @@ export class AnukiModel {
     capeMesh.rotation.y = Math.PI;
     capeMesh.castShadow = true;
     capeMesh.receiveShadow = true;
-    capeMesh.position.set(0, -0.18, -0.22);
+    capeMesh.position.set(0, -0.18, -0.21);
     chestParent.add(capeMesh);
 
     return { capeMesh, capeBones };

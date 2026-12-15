@@ -295,80 +295,79 @@ export class AnukiModel {
     // 5. Head & Photorealistic Kitten Face
     const head = new THREE.Group();
     head.name = 'Rig_Head';
-    head.position.y = 0.15;
+    head.position.y = 0.165;
     neck.add(head);
 
-    // Plush round kitten cranium
-    const headGeo = new THREE.SphereGeometry(0.24, 32, 26);
-    headGeo.scale(1.18, 0.98, 1.05);
+    // Plush round kitten cranium (kept strictly behind faceShell & headBackMesh so it never clips through)
+    const headGeo = new THREE.SphereGeometry(0.22, 32, 26);
+    headGeo.scale(1.12, 0.94, 0.86);
     const headMesh = new THREE.Mesh(headGeo, furMat);
-    headMesh.position.set(0, 0.01, -0.02);
+    headMesh.position.set(0, 0.015, 0.0);
     headMesh.castShadow = true;
     headMesh.receiveShadow = true;
     head.add(headMesh);
 
-    // Photorealistic Kitten Face Shell matching the authoritative concept art
-    // Contains the sparkling sapphire eyes, cute pink nose, white muzzle, and signature baby pink ribbon bow!
-    const faceWidth = 0.52;
-    const faceHeight = 0.46;
-    const faceGeo = new THREE.PlaneGeometry(faceWidth, faceHeight, 24, 24);
+    // Photorealistic Kitten Face Shell matching the authoritative concept art (1:1 aspect ratio, zero distortion)
+    // Positioned cleanly in front of headMesh (z = 0.214 > 0.1892) so the face is always crisp and unobstructed
+    const faceSize = 0.48;
+    const faceGeo = new THREE.PlaneGeometry(faceSize, faceSize, 24, 24);
     const fpos = faceGeo.attributes.position;
     for (let i = 0; i < fpos.count; i++) {
       const x = fpos.getX(i);
       const y = fpos.getY(i);
-      // Gentle natural spherical curvature conforming to the head surface
-      const curveX = -Math.pow(x / (faceWidth * 0.5), 2) * 0.038;
-      const curveY = -Math.pow(y / (faceHeight * 0.5), 2) * 0.022;
+      const nx = x / (faceSize * 0.5);
+      const ny = y / (faceSize * 0.5);
+      // Gentle natural spherical curvature conforming around the cranium while staying strictly outside headMesh
+      const curveX = -nx * nx * 0.068;
+      const curveY = -ny * ny * 0.032;
       fpos.setZ(i, curveX + curveY);
     }
     faceGeo.computeVertexNormals();
 
     const faceShell = new THREE.Mesh(faceGeo, faceMat);
-    faceShell.position.set(0, 0.02, 0.175);
+    faceShell.position.set(0, 0.02, 0.214);
     faceShell.castShadow = true;
     head.add(faceShell);
 
-    // Fluffy fur rear head shell from turnaround back view
-    const headBackMat = new THREE.MeshStandardMaterial({
-      map: AnukiMaterials.getHeadBackPhotoTexture(),
-      color: 0xffffff,
-      roughness: 0.9,
-      side: THREE.DoubleSide,
-    });
-    const headBackGeo = new THREE.PlaneGeometry(0.48, 0.40, 16, 16);
+    // Fluffy fur rear head shell from turnaround back view (clean alpha-matted silhouette, strictly behind headMesh)
+    const headBackMat = AnukiMaterials.createHeadBackMaterial();
+    const headBackSize = 0.46;
+    const headBackGeo = new THREE.PlaneGeometry(headBackSize, headBackSize, 16, 16);
     const hbPos = headBackGeo.attributes.position;
     for (let i = 0; i < hbPos.count; i++) {
       const x = hbPos.getX(i);
       const y = hbPos.getY(i);
-      hbPos.setZ(i, -Math.pow(x / 0.24, 2) * 0.035 - Math.pow(y / 0.20, 2) * 0.02);
+      const nx = x / (headBackSize * 0.5);
+      const ny = y / (headBackSize * 0.5);
+      hbPos.setZ(i, -nx * nx * 0.058 - ny * ny * 0.028);
     }
     headBackGeo.computeVertexNormals();
     const headBackMesh = new THREE.Mesh(headBackGeo, headBackMat);
     headBackMesh.rotation.y = Math.PI;
-    headBackMesh.position.set(0, 0.02, -0.16);
+    headBackMesh.position.set(0, 0.02, -0.208);
     headBackMesh.castShadow = true;
     head.add(headBackMesh);
 
-    // Subtle 3D Ear backing volume for profile & 3/4 depth
-    const earBackGeo = new THREE.ConeGeometry(0.075, 0.14, 16);
-    earBackGeo.scale(1.1, 0.85, 0.35);
+    // Subtle 3D Ear backing volume tucked between front & back shells for profile depth
+    const earBackGeo = new THREE.ConeGeometry(0.055, 0.11, 16);
+    earBackGeo.scale(1.0, 0.85, 0.35);
 
     const leftEar = new THREE.Group();
     leftEar.name = 'Rig_LeftEar';
-    leftEar.position.set(0.14, 0.16, 0.03);
+    leftEar.position.set(0.13, 0.13, -0.01);
     leftEar.rotation.set(-0.06, 0.15, -0.22);
     const leftEarMesh = new THREE.Mesh(earBackGeo, furMat);
-    leftEarMesh.position.y = 0.07;
+    leftEarMesh.position.y = 0.05;
     leftEarMesh.castShadow = true;
     leftEar.add(leftEarMesh);
     head.add(leftEar);
 
     const rightEar = new THREE.Group();
     rightEar.name = 'Rig_RightEar';
-    rightEar.position.set(-0.14, 0.16, 0.03);
+    rightEar.position.set(-0.13, 0.13, -0.01);
     rightEar.rotation.set(-0.06, -0.15, 0.22);
     const rightEarMesh = new THREE.Mesh(earBackGeo, furMat);
-    rightEarMesh.position.y = 0.07;
+    rightEarMesh.position.y = 0.05;
     rightEarMesh.castShadow = true;
     rightEar.add(rightEarMesh);
     head.add(rightEar);

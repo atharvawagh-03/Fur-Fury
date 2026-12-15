@@ -29,13 +29,21 @@ export class AnukiMaterials {
   private static furPhotoTexture: THREE.Texture | null = null;
   private static capePhotoTexture: THREE.Texture | null = null;
 
+  private static canLoadDomTexture(): boolean {
+    return (
+      typeof window !== 'undefined' &&
+      typeof document !== 'undefined' &&
+      typeof (document as unknown as { createElementNS?: unknown }).createElementNS === 'function'
+    );
+  }
+
   /**
    * Exact Photorealistic Head Texture extracted directly from reference artwork
    */
   public static getHeadPhotoTexture(): THREE.Texture {
     if (this.headPhotoTexture) return this.headPhotoTexture;
 
-    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    if (this.canLoadDomTexture()) {
       const loader = new THREE.TextureLoader();
       this.headPhotoTexture = loader.load('/assets/character/textures/anuki_head_clean.png');
       this.headPhotoTexture.colorSpace = THREE.SRGBColorSpace;
@@ -50,7 +58,7 @@ export class AnukiMaterials {
   public static getHeadBackPhotoTexture(): THREE.Texture {
     if (this.headBackPhotoTexture) return this.headBackPhotoTexture;
 
-    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    if (this.canLoadDomTexture()) {
       const loader = new THREE.TextureLoader();
       this.headBackPhotoTexture = loader.load('/assets/character/textures/anuki_head_back.png');
       this.headBackPhotoTexture.colorSpace = THREE.SRGBColorSpace;
@@ -65,7 +73,7 @@ export class AnukiMaterials {
   public static getCuirassPhotoTexture(): THREE.Texture {
     if (this.cuirassPhotoTexture) return this.cuirassPhotoTexture;
 
-    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    if (this.canLoadDomTexture()) {
       const loader = new THREE.TextureLoader();
       this.cuirassPhotoTexture = loader.load('/assets/character/textures/anuki_cuirass_clean.png');
       this.cuirassPhotoTexture.colorSpace = THREE.SRGBColorSpace;
@@ -80,7 +88,7 @@ export class AnukiMaterials {
   public static getChainmailPhotoTexture(): THREE.Texture {
     if (this.chainmailPhotoTexture) return this.chainmailPhotoTexture;
 
-    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    if (this.canLoadDomTexture()) {
       const loader = new THREE.TextureLoader();
       this.chainmailPhotoTexture = loader.load('/assets/character/textures/anuki_skirt_clean.png');
       this.chainmailPhotoTexture.colorSpace = THREE.SRGBColorSpace;
@@ -95,7 +103,7 @@ export class AnukiMaterials {
   public static getGreavesPhotoTexture(): THREE.Texture {
     if (this.greavesPhotoTexture) return this.greavesPhotoTexture;
 
-    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    if (this.canLoadDomTexture()) {
       const loader = new THREE.TextureLoader();
       this.greavesPhotoTexture = loader.load('/assets/character/textures/anuki_greaves_clean.png');
       this.greavesPhotoTexture.colorSpace = THREE.SRGBColorSpace;
@@ -110,7 +118,7 @@ export class AnukiMaterials {
   public static getCapePhotoTexture(): THREE.Texture {
     if (this.capePhotoTexture) return this.capePhotoTexture;
 
-    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    if (this.canLoadDomTexture()) {
       const loader = new THREE.TextureLoader();
       this.capePhotoTexture = loader.load('/assets/character/textures/anuki_cape_clean.png');
       this.capePhotoTexture.colorSpace = THREE.SRGBColorSpace;
@@ -125,7 +133,7 @@ export class AnukiMaterials {
   public static getFurPhotoTexture(): THREE.Texture {
     if (this.furPhotoTexture) return this.furPhotoTexture;
 
-    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    if (this.canLoadDomTexture()) {
       const loader = new THREE.TextureLoader();
       this.furPhotoTexture = loader.load('/assets/character/anuki_fur_photo.png');
       this.furPhotoTexture.colorSpace = THREE.SRGBColorSpace;
@@ -322,11 +330,34 @@ export class AnukiMaterials {
    * Photorealistic Face Material matching reference image exactly
    */
   public static createPhotorealisticFaceMaterial(): THREE.MeshStandardMaterial {
+    const tex = this.getHeadPhotoTexture();
     return new THREE.MeshStandardMaterial({
-      map: this.getHeadPhotoTexture(),
+      map: tex,
+      emissiveMap: tex,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.16,
       transparent: true,
-      alphaTest: 0.04,
-      roughness: 0.55,
+      alphaTest: 0.15,
+      roughness: 0.65,
+      metalness: 0.0,
+      side: THREE.DoubleSide,
+    });
+  }
+
+  /**
+   * Photorealistic Rear Head Fur Material matching turnaround back view
+   */
+  public static createHeadBackMaterial(): THREE.MeshStandardMaterial {
+    const tex = this.getHeadBackPhotoTexture();
+    return new THREE.MeshStandardMaterial({
+      map: tex,
+      emissiveMap: tex,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.12,
+      transparent: true,
+      alphaTest: 0.15,
+      color: 0xffffff,
+      roughness: 0.88,
       metalness: 0.0,
       side: THREE.DoubleSide,
     });
@@ -385,8 +416,8 @@ export class AnukiMaterials {
     return new THREE.MeshStandardMaterial({
       map: tex,
       color: 0xffffff,
-      roughness: 0.88,
-      metalness: 0.0,
+      roughness: 0.85,
+      metalness: 0.05,
     });
   }
 
@@ -405,7 +436,7 @@ export class AnukiMaterials {
   public static createSilverArmorMaterial(): THREE.MeshStandardMaterial {
     return new THREE.MeshStandardMaterial({
       color: 0xebf2f8, // Gleaming polished knightly silver
-      metalness: 0.88,
+      metalness: 0.9,
       roughness: 0.22,
     });
   }

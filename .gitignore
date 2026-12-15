@@ -27,3 +27,6 @@ Thumbs.db
 
 # Testing coverage
 coverage/
+
+# Netlify local state
+.netlify/

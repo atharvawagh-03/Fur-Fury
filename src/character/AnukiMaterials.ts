@@ -392,7 +392,7 @@ export class AnukiMaterials {
       emissiveMap: tex,
       emissive: 0xffffff,
       emissiveIntensity: 0.14,
-      roughness: 0.78,
+      roughness: 0.85,
       metalness: 0.0,
     });
   }
@@ -485,7 +485,7 @@ export class AnukiMaterials {
       map: tex,
       emissiveMap: tex,
       emissive: 0xffffff,
-      emissiveIntensity: 0.12,
+      emissiveIntensity: 0.14,
       color: 0xffffff,
       roughness: 0.85,
       metalness: 0.05,

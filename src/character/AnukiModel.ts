@@ -608,13 +608,13 @@ export class AnukiModel {
     }
 
     // Real 3D Plush Kitten Ears (sculpted cupped triangular shells with blush-pink inner ear)
-    const leftEar = this.buildKittenEar(1, furMat, innerEarMat, whiskerMat);
+    const leftEar = this.buildKittenEar(1, furMat, innerEarMat, furMat);
     leftEar.name = 'Rig_LeftEar';
     leftEar.position.set(0.148, 0.138, 0.01);
     leftEar.rotation.set(-0.08, 0.14, -0.28);
     head.add(leftEar);
 
-    const rightEar = this.buildKittenEar(-1, furMat, innerEarMat, whiskerMat);
+    const rightEar = this.buildKittenEar(-1, furMat, innerEarMat, furMat);
     rightEar.name = 'Rig_RightEar';
     rightEar.position.set(-0.148, 0.138, 0.01);
     rightEar.rotation.set(-0.08, -0.14, 0.28);
@@ -623,8 +623,8 @@ export class AnukiModel {
     // Real 3D Sculpted Baby-Pink Silk Ribbon Bow on Anuki's Left Ear (viewer's right)
     const bow = this.buildPinkSilkBow(pinkBowMat);
     bow.name = 'Rig_EarBow';
-    bow.position.set(0.148, 0.175, 0.105);
-    bow.rotation.set(-0.18, 0.22, -0.34);
+    bow.position.set(0.150, 0.190, 0.078);
+    bow.rotation.set(-0.14, 0.22, -0.32);
     head.add(bow);
 
     return { headMesh, leftEye, rightEye, leftEar, rightEar, bow };
@@ -676,11 +676,11 @@ export class AnukiModel {
     innerMesh.position.set(0, 0, 0.018);
     ear.add(innerMesh);
 
-    // Fluffy cream inner-ear fur tuft puff
-    const tuftGeo = new THREE.SphereGeometry(0.022, 12, 10);
-    tuftGeo.scale(1.1, 0.75, 0.55);
+    // Fluffy cream inner-ear fur tuft puff tucked inside ear hollow
+    const tuftGeo = new THREE.SphereGeometry(0.018, 12, 10);
+    tuftGeo.scale(1.0, 0.7, 0.45);
     const tuftMesh = new THREE.Mesh(tuftGeo, tuftMat);
-    tuftMesh.position.set(-side * 0.022, 0.036, 0.024);
+    tuftMesh.position.set(-side * 0.015, 0.028, 0.018);
     ear.add(tuftMesh);
 
     return ear;
